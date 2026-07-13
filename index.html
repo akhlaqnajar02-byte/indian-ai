@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian AI - Your Personal AI Assistant</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-brain"></i>
+                    <span>Indian AI</span>
+                </div>
+                <button class="new-chat-btn" onclick="newChat()">
+                    <i class="fas fa-plus"></i>
+                    <span>New Chat</span>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <h3>Quick Actions</h3>
+                    <button class="nav-item" onclick="switchMode('chat')">
+                        <i class="fas fa-comments"></i>
+                        <span>Chat</span>
+                    </button>
+                    <button class="nav-item" onclick="switchMode('code')">
+                        <i class="fas fa-code"></i>
+                        <span>Code</span>
+                    </button>
+                    <button class="nav-item" onclick="switchMode('image')">
+                        <i class="fas fa-image"></i>
+                        <span>Image</span>
+                    </button>
+                    <button class="nav-item" onclick="switchMode('write')">
+                        <i class="fas fa-pen-fancy"></i>
+                        <span>Write</span>
+                    </button>
+                    <button class="nav-item" onclick="switchMode('math')">
+                        <i class="fas fa-calculator"></i>
+                        <span>Math</span>
+                    </button>
+                </div>
+
+                <div class="nav-section">
+                    <h3>Chat History</h3>
+                    <div id="chat-history" class="chat-history-list"></div>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="footer-btn" onclick="toggleSettings()">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                </button>
+                <button class="footer-btn" onclick="toggleTheme()">
+                    <i class="fas fa-moon"></i>
+                    <span>Dark Mode</span>
+                </button>
+                <button class="footer-btn" onclick="clearHistory()">
+                    <i class="fas fa-trash"></i>
+                    <span>Clear History</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-container">
+            <!-- Header -->
+            <div class="chat-header">
+                <div class="header-title">
+                    <h1 id="mode-title">Chat with Indian AI</h1>
+                    <p id="mode-subtitle">Ask me anything and I'll help you</p>
+                </div>
+                <button class="menu-toggle" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+
+            <!-- Messages Area -->
+            <div class="messages-area" id="messages-area">
+                <div class="welcome-section">
+                    <div class="welcome-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h2>Welcome to Indian AI</h2>
+                    <p>Your personal AI assistant powered by cutting-edge technology</p>
+                    
+                    <div class="quick-prompts">
+                        <button class="prompt-card" onclick="sendPrompt('Explain quantum computing')">
+                            <i class="fas fa-atom"></i>
+                            <span>Explain quantum computing</span>
+                        </button>
+                        <button class="prompt-card" onclick="sendPrompt('Write a Python function to sort an array')">
+                            <i class="fas fa-code"></i>
+                            <span>Write Python code</span>
+                        </button>
+                        <button class="prompt-card" onclick="sendPrompt('Create a blog post about AI')">
+                            <i class="fas fa-pen"></i>
+                            <span>Write a blog post</span>
+                        </button>
+                        <button class="prompt-card" onclick="sendPrompt('Solve: 2x + 5 = 15')">
+                            <i class="fas fa-square-root-alt"></i>
+                            <span>Solve an equation</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <textarea id="message-input" 
+                        placeholder="Type your message here... Press Shift+Enter for new line"
+                        onkeypress="handleKeyPress(event)"
+                        rows="1"></textarea>
+                    <button class="send-btn" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                <div class="input-footer">
+                    <small>Indian AI can make mistakes. Please verify important information.</small>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settings-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Settings</h2>
+                <button class="close-btn" onclick="toggleSettings()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="setting-group">
+                    <label>API Key</label>
+                    <input type="password" id="api-key-input" placeholder="Enter your API key">
+                    <small>Your API key is stored locally only</small>
+                </div>
+                <div class="setting-group">
+                    <label>Response Temperature</label>
+                    <input type="range" id="temperature-slider" min="0" max="2" step="0.1" value="0.7">
+                    <small id="temp-value">0.7 (Balanced)</small>
+                </div>
+                <div class="setting-group">
+                    <label>Max Tokens</label>
+                    <input type="number" id="max-tokens" min="100" max="4000" value="2000">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-primary" onclick="saveSettings()">Save Settings</button>
+                <button class="btn-secondary" onclick="toggleSettings()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
