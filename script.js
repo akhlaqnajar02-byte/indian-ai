@@ -2,6 +2,7 @@ let currentMode = 'chat';
 let conversations = [];
 let currentConversationId = null;
 let isDarkMode = true;
+let lastUserMessage = '';
 
 document.addEventListener('DOMContentLoaded', () => {
     loadSettings();
@@ -49,7 +50,7 @@ function autoResizeTextarea() {
     textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
 }
 
-function switchMode(mode) {
+function switchMode(mode, event) {
     currentMode = mode;
     
     const modeConfig = {
@@ -88,7 +89,12 @@ function switchMode(mode) {
     document.querySelectorAll('.nav-item').forEach(btn => {
         btn.classList.remove('active');
     });
-    event.target.closest('.nav-item').classList.add('active');
+    if (event && event.target) {
+        const clickedItem = event.target.closest('.nav-item');
+        if (clickedItem) {
+            clickedItem.classList.add('active');
+        }
+    }
 
     clearMessages();
 }
@@ -103,13 +109,15 @@ function sendMessage() {
     textarea.value = '';
     textarea.style.height = 'auto';
 
-    simulateAIResponse(message);
+    lastUserMessage = message;
+    processUserMessage(message);
 }
 
 function sendPrompt(prompt) {
     document.getElementById('message-input').value = prompt;
     addMessage(prompt, 'user');
-    simulateAIResponse(prompt);
+    lastUserMessage = prompt;
+    processUserMessage(prompt);
 }
 
 function addMessage(text, sender) {
@@ -148,7 +156,7 @@ function addMessage(text, sender) {
         regenerateBtn.innerHTML = '<i class="fas fa-redo"></i> Regenerate';
         regenerateBtn.onclick = () => {
             messagesArea.removeChild(messageDiv);
-            simulateAIResponse(text);
+            processUserMessage(lastUserMessage);
         };
 
         actionsDiv.appendChild(copyBtn);
@@ -179,7 +187,15 @@ function formatMessageWithCode(text) {
     return formatted;
 }
 
-function simulateAIResponse(userMessage) {
+function processUserMessage(message) {
+    const apiKey = getAPIKey();
+    if (!apiKey) {
+        const warning = 'Please enter your OpenAI API key in Settings to enable real AI responses.';
+        addMessage(warning, 'ai');
+        saveConversation(message, warning);
+        return;
+    }
+
     const messagesArea = document.getElementById('messages-area');
     const loadingDiv = document.createElement('div');
     loadingDiv.className = 'message ai';
@@ -188,15 +204,35 @@ function simulateAIResponse(userMessage) {
     messagesArea.appendChild(loadingDiv);
     messagesArea.scrollTop = messagesArea.scrollHeight;
 
-    setTimeout(() => {
-        const loading = document.getElementById('loading-message');
-        if (loading) loading.remove();
-
-        const responses = getAIResponse(userMessage, currentMode);
-        addMessage(responses, 'ai');
-
-        saveConversation(userMessage, responses);
-    }, 1500);
+    if (currentMode === 'image') {
+        fetchImageResponse(message, apiKey)
+            .then(imageUrl => {
+                const loading = document.getElementById('loading-message');
+                if (loading) loading.remove();
+                addImageMessage(imageUrl);
+                saveConversation(message, imageUrl, true);
+            })
+            .catch(error => {
+                const loading = document.getElementById('loading-message');
+                if (loading) loading.remove();
+                addMessage('Sorry, I could not generate the image. Please check your API key and try again.', 'ai');
+                console.error(error);
+            });
+    } else {
+        fetchAIResponse(message, currentMode, apiKey)
+            .then(response => {
+                const loading = document.getElementById('loading-message');
+                if (loading) loading.remove();
+                addMessage(response, 'ai');
+                saveConversation(message, response);
+            })
+            .catch(error => {
+                const loading = document.getElementById('loading-message');
+                if (loading) loading.remove();
+                addMessage('Sorry, I could not get a response. Please check your API key and internet connection.', 'ai');
+                console.error(error);
+            });
+    }
 }
 
 function getAIResponse(userMessage, mode) {
@@ -247,6 +283,76 @@ function getAIResponse(userMessage, mode) {
 
     const modeResponses = responses[mode]?.default || responses.chat.default;
     return modeResponses[Math.floor(Math.random() * modeResponses.length)];
+}
+
+function getAPIKey() {
+    const settings = JSON.parse(localStorage.getItem('indianAI_settings')) || {};
+    return settings.apiKey ? settings.apiKey.trim() : '';
+}
+
+async function fetchAIResponse(userMessage, mode, apiKey) {
+    const endpoint = 'https://api.openai.com/v1/chat/completions';
+    const systemMessages = {
+        chat: 'You are Indian AI, a helpful assistant who responds clearly and politely to user questions.',
+        code: 'You are Indian AI, a coding assistant. Provide clean, correct code examples and explanations. Use proper syntax and explain any important details.',
+        write: 'You are Indian AI, a writing assistant. Create high-quality, polished content based on the user request. Use a friendly, professional tone.',
+        math: 'You are Indian AI, a math tutor. Solve equations step-by-step and explain your reasoning clearly.'
+    };
+
+    const systemMessage = systemMessages[mode] || systemMessages.chat;
+    const temperature = parseFloat(document.getElementById('temperature-slider').value) || 0.7;
+    const maxTokens = parseInt(document.getElementById('max-tokens').value, 10) || 2000;
+
+    const body = {
+        model: 'gpt-3.5-turbo',
+        messages: [
+            { role: 'system', content: systemMessage },
+            { role: 'user', content: userMessage }
+        ],
+        temperature,
+        max_tokens: maxTokens
+    };
+
+    const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`OpenAI API error: ${response.status} ${errorText}`);
+    }
+
+    const data = await response.json();
+    return data.choices[0]?.message?.content?.trim() || 'No response from AI.';
+}
+
+async function fetchImageResponse(prompt, apiKey) {
+    const endpoint = 'https://api.openai.com/v1/images/generations';
+    const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+            prompt,
+            n: 1,
+            size: '1024x1024'
+        })
+    });
+
+    if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`OpenAI Image API error: ${response.status} ${errorText}`);
+    }
+
+    const data = await response.json();
+    return data.data[0]?.url;
 }
 
 function clearMessages() {
